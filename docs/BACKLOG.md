@@ -865,6 +865,39 @@ startPage = (24 / 700).rounded() = 0    → months[0]
 - **해결 방향:** 화면에서 어떻게 보이는지 먼저 확인한다(칩 글자가 잘리는지, 줄이 바뀌는지).
   후보는 ① 칩 좌우 여백 6pt → 5pt, ② 칩 줄을 두 줄로 흐르게 하기, ③ 이 줄만 기본 글꼴 유지. 문구는 줄이지 않는다.
 - **등록일:** 2026-12-01
+
+### BL-081 · 일정 시트 안에서 연 할 일 폼의 X·Esc 가 시트 전체를 닫는다
+
+- **우선순위:** P2
+- **Phase:** 1
+- **배경:** 일정 시트의 딸린 할 일 행을 눌러 할 일 폼으로 들어간 뒤 X 나 Esc 를 누르면, 할 일 폼만 닫히지 않고 시트 전체가 닫힌다.
+  이때 되묻는 기준은 할 일 폼의 변경뿐이라 **일정 쪽에 쓰던 변경은 묻지 않고 사라진다.**
+  2026-12-01 에 두 시트의 `hasUnsavedInput` 이 보는 필드는 넓혔지만(시각·끝·캘린더, 마감·방식·부모), 이 경로는 그대로다.
+- **발생 위치:** [TaskEditorView.swift](../Startline/TaskEditorView.swift) — `SheetHeader { dismiss() }`, [SheetChrome.swift](../Startline/SheetChrome.swift) — `SheetHeader`
+- **해결 방향:** 끼워 열린 경우(`onFinish != nil`) X·Esc 를 「되돌아가기」로 처리하거나, 바깥 일정 폼의 변경 여부를 함께 넘겨 되묻는다.
+- **등록일:** 2026-12-01
+
+### BL-082 · 알림이 꺼져 있어도 시트 미리보기는 「…에 알림이 울려요」라고 한다
+
+- **우선순위:** P2
+- **Phase:** 1
+- **배경:** 시작 알림 미리보기는 알림 권한을 보지 않는다. 권한이 거부된 상태에서도 울린다고 적는다.
+  2026-12-01 부터 미완료 할 일이 처음 생길 때 권한을 한 번 묻도록 했지만(`ContentView.rescheduleNotifications`), 거부한 뒤에는 헤더의 `bell.slash` 말고 알려 주는 곳이 없다.
+- **발생 위치:** [SheetChrome.swift](../Startline/SheetChrome.swift) — `StartAlarmInput.preview`, `StartAlarmChips`
+- **해결 방향:** 권한이 거부됐으면 미리보기 줄을 「알림이 꺼져 있어 울리지 않아요」로 바꾸고 시스템 설정으로 가는 길을 붙인다.
+  `SheetChrome.swift` 는 테스트에 함께 컴파일되므로 권한 상태는 인자로 넘긴다.
+- **등록일:** 2026-12-01
+
+### BL-083 · 반복 일정의 딸린 할 일이 다른 회차 카드에도 보이는지 확인 필요
+
+- **우선순위:** P2 (화면 확인 전 — 코드 읽기 기준)
+- **Phase:** 1
+- **배경:** 우측 패널과 일정 시트는 딸린 할 일을 `parentEventID` 만으로 묶고, 그리드 선택은 회차 키로 가른다.
+  그래서 한 회차에 붙인 준비가 다음 회차 카드 아래에도 보이고, 삭제 확인창의 개수가 전 회차 합계가 될 수 있다.
+- **재현 조건:** 매주 반복 일정의 한 회차에 할 일을 붙이고 다른 회차 날짜의 패널을 본다.
+- **발생 위치:** [DayDetailView.swift](../Startline/DayDetailView.swift) — 딸린 할 일 묶기, [EventEditorView.swift](../Startline/EventEditorView.swift) — `attachedTaskCount`
+- **관련:** BL-068, BL-019
+- **등록일:** 2026-12-01
 ---
 
 ## 완료

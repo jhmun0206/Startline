@@ -85,9 +85,10 @@ struct MonthGridView: View {
     /// 고른 것을 연다. Enter 로 부른다.
     private func openSelected(dayEvents: [Date: [DayEvent]], tasks: [GridTaskItem]) {
         switch selection.current {
-        case .event(let id):
+        case .event(let key):
+            // 선택은 **회차 키**(일정ID|시작시각)로 저장된다. 일정ID와 비교하면 절대 맞지 않는다.
             let match = dayEvents.values.flatMap { $0 }
-                .first { $0.events.contains { $0.eventIdentifier == id } }
+                .first { $0.occurrenceKeys.contains(key) }
             if let match { onOpenEvent(match) }
         case .task(let id):
             if let match = tasks.first(where: { $0.resolved.id == id }) {
@@ -921,8 +922,8 @@ private struct MonthHeaderView: View {
                 }
                 .popover(isPresented: $isShowingCalendarList, arrowEdge: .bottom) {
                     CalendarFilterList(manager: manager)
-                }
                         .fontDesign(.monospaced)
+                }
 
                 HeaderIconButton(help: "알림 상태") {
                     isShowingNotifications.toggle()
@@ -931,8 +932,8 @@ private struct MonthHeaderView: View {
                 }
                 .popover(isPresented: $isShowingNotifications, arrowEdge: .bottom) {
                     NotificationStatusView(scheduler: scheduler)
-                }
                         .fontDesign(.monospaced)
+                }
 
                 HeaderIconButton(help: "다시 불러오기") {
                     manager.loadCalendarsAndEvents()

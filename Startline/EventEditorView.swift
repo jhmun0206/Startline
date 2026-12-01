@@ -60,6 +60,31 @@ struct EventEditorView: View {
     @State private var linkedEdits: [LinkedTaskEdit] = []
     @State private var didLoadLinked = false
 
+    /// 불러온 직후의 폼. 닫을 때 되물을지 가린다.
+    @State private var loadedForm: FormSnapshot?
+    /// 불러올 때 폼에 넣은 끝 시각(표시용 보정값). 끝을 건드렸는지 가린다.
+    @State private var loadedEnd: Date?
+
+    /// 일정 본문에서 사용자가 고칠 수 있는 값 전부.
+    private struct FormSnapshot: Equatable {
+        var title: String
+        var isAllDay: Bool
+        var startDay: Date
+        var startTime: Date
+        var endDay: Date
+        var endTime: Date
+        var calendarID: String?
+    }
+
+    private var formSnapshot: FormSnapshot {
+        FormSnapshot(
+            title: title, isAllDay: isAllDay,
+            startDay: startDay, startTime: startTime,
+            endDay: endDay, endTime: endTime,
+            calendarID: selectedCalendarID
+        )
+    }
+
     /// 연결된 할 일 한 건의 편집 상태.
     ///
     /// 여기서 고치는 것은 **제목뿐**이다. 마감은 일정이 정하고(DESIGN 7장 ⑰),
@@ -128,6 +153,7 @@ struct EventEditorView: View {
             }
         }
         .frame(width: SheetMetrics.width)
+        .fontDesign(.monospaced)
         .onAppear(perform: load)
         .onAppear(perform: loadLinkedTasks)
         // 시트에 적힌 날짜를 캘린더에서 눈으로 확인할 수 있어야 한다.
@@ -153,7 +179,6 @@ struct EventEditorView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SheetField {
                     Text(event?.title ?? "(제목 없음)")
-        .fontDesign(.monospaced)
                         .font(.title3)
                 }
                 SheetField {
@@ -492,9 +517,11 @@ struct EventEditorView: View {
             if draftTasks.contains(where: { !$0.title.trimmingCharacters(in: .whitespaces).isEmpty }) {
                 return true
             }
-            return title != (event.title ?? "")
-                || isAllDay != event.isAllDay
-                || !manager.calendar.isDate(startDay, inSameDayAs: event.startDate ?? startDay)
+            // 제목·종일·시작 날짜만 보면 시각·끝·캘린더를 바꾼 뒤 닫을 때 묻지 않고 사라진다.
+            guard let loadedForm else {
+                return title != (event.title ?? "") || isAllDay != event.isAllDay
+            }
+            return formSnapshot != loadedForm
         }
         return !title.trimmingCharacters(in: .whitespaces).isEmpty
             || draftTasks.contains { !$0.title.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -537,8 +564,10 @@ struct EventEditorView: View {
         startTime = start
         endDay = end
         endTime = end
+        loadedEnd = end
         selectedCalendarID = event.calendar?.calendarIdentifier
             ?? manager.defaultWritableCalendar?.calendarIdentifier
+        loadedForm = formSnapshot
     }
 
     /// 날짜와 시각을 합친다.
@@ -569,6 +598,21 @@ struct EventEditorView: View {
         return (start, end)
     }
 
+    /// 저장할 기간.
+    ///
+    /// 폼의 끝 시각은 **표시용 보정값**이다(자정에 끝나는 일정은 1초 당겨 그 날에 머물게 한다).
+    /// 그 값을 그대로 쓰면 열고 저장만 해도 끝이 00:00 → 23:59 로 바뀐다. 사용자가 끝을
+    /// 건드리지 않았으면 일정에 있던 끝 시각을 그대로 쓴다. (원칙 1 — 입력을 임의로 바꾸지 않는다)
+    private func saveRange() -> (start: Date, end: Date) {
+        var range = resolvedRange()
+        if !isAllDay, let event, !event.isAllDay,
+           let loadedEnd, endDay == loadedEnd, endTime == loadedEnd,
+           let originalEnd = event.endDate, originalEnd >= range.start {
+            range.end = originalEnd
+        }
+        return range
+    }
+
     private func save() {
         // 반복 일정을 고칠 때는 삭제와 같은 수준으로 범위를 묻는다. (BL-024)
         if isEditing, isRecurring {
@@ -588,7 +632,7 @@ struct EventEditorView: View {
             return
         }
 
-        let range = resolvedRange()
+        let range = saveRange()
 
         do {
             if let event {

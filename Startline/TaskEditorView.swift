@@ -56,7 +56,20 @@ struct TaskEditorView: View {
     /// 지금 맥락(특정 날짜 / 시각 일정 / 종일 일정)의 기본 알림. 맥락이 바뀌면 손대지 않은 칩만 새 기본값으로 옮긴다.
     @State private var contextDefault = StartAlarmInput.default
 
+    /// 불러온 마감과 방식. 닫을 때 되물을지 가린다.
+    @State private var loadedDueAt: Date?
+    @State private var loadedDueMode: DueMode?
+
     private var isEditing: Bool { task != nil }
+
+    /// 새 할 일을 「일정에 맞춰」로 만드는데 일정을 아직 고르지 않았다.
+    ///
+    /// 이대로 추가하면 화면에 보이지 않는 마감(고른 날 23:59)을 가진 독립 할 일이 된다.
+    /// **기존 할 일 수정에는 걸지 않는다.** 부모 조회가 한 번 실패했을 때도 저장은 돼야
+    /// 하고, 그때 연결은 `apply(to:)` 가 그대로 지킨다.
+    private var isMissingParentForNew: Bool {
+        task == nil && dueMode == .attachedToEvent && parentEvent == nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -117,11 +130,14 @@ struct TaskEditorView: View {
                 Spacer()
                 Button(isEditing ? "저장" : "추가") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || alarmInput.leadTime == nil)
+                    .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty
+                              || alarmInput.leadTime == nil
+                              || isMissingParentForNew)
             }
             .padding(16)
         }
         .frame(width: SheetMetrics.width)
+        .fontDesign(.monospaced)
         .onAppear(perform: load)
         .onChange(of: dueMode) { _, _ in contextDidChange() }
         .onChange(of: parentKey) { _, _ in contextDidChange() }
@@ -137,7 +153,6 @@ struct TaskEditorView: View {
 
     /// 라디오 대신 좌우 2분할 버튼. 고른 쪽만 은은한 파란 배경으로 남는다.
     private var dueModeSelector: some View {
-        .fontDesign(.monospaced)
         HStack(spacing: 8) {
             modeButton("특정 날짜", .specificDate)
             modeButton("일정에 맞춰", .attachedToEvent)
@@ -324,6 +339,8 @@ struct TaskEditorView: View {
             style: contextDefault.style
         )
         loadedAlarmInput = alarmInput
+        loadedDueAt = dueAt
+        loadedDueMode = dueMode
     }
 
     private func delete() {
@@ -345,7 +362,11 @@ struct TaskEditorView: View {
     /// 저장하지 않은 입력이 있는지.
     private var hasUnsavedInput: Bool {
         if let task {
+            // 마감 날짜·방식·부모 일정을 바꾼 것도 쓰던 내용이다.
             return title != task.title || alarmChanged
+                || (loadedDueAt != nil && dueAt != loadedDueAt)
+                || (loadedDueMode != nil && dueMode != loadedDueMode)
+                || parentKey != loadedParentKey
         }
         return !title.trimmingCharacters(in: .whitespaces).isEmpty
             || parentEvent != nil
