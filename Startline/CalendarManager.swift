@@ -484,7 +484,8 @@ final class CalendarManager {
         calendar targetCalendar: EKCalendar,
         start: Date,
         end: Date,
-        isAllDay: Bool
+        isAllDay: Bool,
+        recurrence: EKRecurrenceRule? = nil
     ) throws -> EKEvent {
         guard accessState == .authorized else { throw WriteError.notAuthorized }
         let trimmed = title.trimmingCharacters(in: .whitespaces)
@@ -500,6 +501,8 @@ final class CalendarManager {
         event.isAllDay = isAllDay
         event.startDate = start
         event.endDate = end
+        // 새 일정에만 붙인다. 이미 있는 일정의 반복은 여기서 바꾸지 않는다. (BL-069)
+        if let recurrence { event.addRecurrenceRule(recurrence) }
 
         do {
             try eventStore.save(event, span: .thisEvent, commit: true)

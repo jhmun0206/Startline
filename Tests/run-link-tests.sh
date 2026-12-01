@@ -36,6 +36,7 @@ SOURCES=(
   "$ROOT/Tests/GridTaskPlacementTests.swift"
   "$ROOT/Tests/RiskMissedTests.swift"
   "$ROOT/Tests/DaysBeforeChipsTests.swift"
+  "$ROOT/Tests/EventRepeatTests.swift"
   "$ROOT/Tests/EventDeletionTextTests.swift"
   "$ROOT/Tests/TaskCompletionTests.swift"
   "$ROOT/Tests/AlarmTests.swift"

@@ -638,3 +638,89 @@ struct DaysBeforeChips: View {
         }
     }
 }
+
+// MARK: - 일정 반복 (BL-069)
+
+/// 일정 폼에서 고르는 반복. 「안 함 / 매일 / 매주 / 매월」 네 가지뿐이다. (DESIGN 5장 ⑦-8)
+///
+/// 요일 여러 개·격주·끝나는 날 같은 세부 규칙은 다루지 않는다. 캘린더와 할 일 앱은 쉬워야 쓴다. (원칙 0)
+enum EventRepeat: String, CaseIterable, Hashable {
+    case none, daily, weekly, monthly
+
+    var label: String {
+        switch self {
+        case .none: return "안 함"
+        case .daily: return "매일"
+        case .weekly: return "매주"
+        case .monthly: return "매월"
+        }
+    }
+
+    /// 캘린더에 쓸 반복 규칙. 끝나는 날은 두지 않는다.
+    var recurrenceRule: EKRecurrenceRule? {
+        switch self {
+        case .none: return nil
+        case .daily: return EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)
+        case .weekly: return EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil)
+        case .monthly: return EKRecurrenceRule(recurrenceWith: .monthly, interval: 1, end: nil)
+        }
+    }
+
+    /// 시작 다음 회차. 미리보기 한 줄에 쓴다.
+    ///
+    /// 매월은 **같은 날짜가 있는 다음 달**이다. 31일에 시작하면 30일까지인 달은 건너뛴다.
+    /// 날짜를 28일·30일로 당겨 보여주면 사용자가 고른 날이 아닌 날을 약속하게 된다. (원칙 1)
+    func nextOccurrence(after start: Date, calendar: Calendar) -> Date? {
+        switch self {
+        case .none:
+            return nil
+        case .daily:
+            return calendar.date(byAdding: .day, value: 1, to: start)
+        case .weekly:
+            return calendar.date(byAdding: .day, value: 7, to: start)
+        case .monthly:
+            let day = calendar.component(.day, from: start)
+            for step in 1...12 {
+                guard let candidate = calendar.date(byAdding: .month, value: step, to: start) else { continue }
+                if calendar.component(.day, from: candidate) == day { return candidate }
+            }
+            return nil
+        }
+    }
+
+    /// 「다음 일정: 12월 9일 (수)」. 반복하지 않으면 `nil`.
+    func preview(start: Date, calendar: Calendar) -> String? {
+        guard let next = nextOccurrence(after: start, calendar: calendar) else { return nil }
+        return "다음 일정: \(StartlineFormat.spokenDay.string(from: next))"
+    }
+}
+
+/// 「반복」 칩 한 줄 + 다음 일정 미리보기. 시작 알림 칩과 같은 `SheetChip` 을 쓴다.
+struct RepeatChips: View {
+    @Binding var selection: EventRepeat
+    /// 지금 폼에 적힌 시작. 미리보기 계산에만 쓴다.
+    let start: Date
+    let calendar: Calendar
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Text("반복")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+
+                ForEach(EventRepeat.allCases, id: \.self) { choice in
+                    SheetChip(label: choice.label, isOn: selection == choice) { selection = choice }
+                }
+
+                Spacer(minLength: 0)
+            }
+
+            if let preview = selection.preview(start: start, calendar: calendar) {
+                Text(preview)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+}

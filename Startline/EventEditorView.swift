@@ -60,6 +60,9 @@ struct EventEditorView: View {
     @State private var linkedEdits: [LinkedTaskEdit] = []
     @State private var didLoadLinked = false
 
+    /// 새 일정의 반복. **만들 때만** 고른다. 이미 있는 일정의 반복은 이 폼에서 바꾸지 않는다. (BL-069)
+    @State private var repeatChoice: EventRepeat = .none
+
     /// 불러온 직후의 폼. 닫을 때 되물을지 가린다.
     @State private var loadedForm: FormSnapshot?
     /// 불러올 때 폼에 넣은 끝 시각(표시용 보정값). 끝을 건드렸는지 가린다.
@@ -232,6 +235,15 @@ struct EventEditorView: View {
                     )
 
                     whenField
+                    if !isEditing {
+                        SheetField(verticalPadding: 6) {
+                            RepeatChips(
+                                selection: $repeatChoice,
+                                start: resolvedRange().start,
+                                calendar: manager.calendar
+                            )
+                        }
+                    }
                     calendarField
 
                     taskSection
@@ -523,6 +535,7 @@ struct EventEditorView: View {
             return formSnapshot != loadedForm
         }
         return !title.trimmingCharacters(in: .whitespaces).isEmpty
+            || repeatChoice != .none
             || draftTasks.contains { !$0.title.trimmingCharacters(in: .whitespaces).isEmpty }
     }
 
@@ -654,7 +667,8 @@ struct EventEditorView: View {
                     calendar: targetCalendar,
                     start: range.start,
                     end: range.end,
-                    isAllDay: isAllDay
+                    isAllDay: isAllDay,
+                    recurrence: repeatChoice.recurrenceRule
                 )
                 createDraftTasks(for: created, eventStart: range.start)
                 finishWithoutShaking()

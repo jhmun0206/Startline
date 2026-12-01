@@ -742,6 +742,7 @@ enum LinkIntegrityTests {
                 testGridTaskPlacement()
                 testRiskAndMissed()
                 testDaysBeforeChips()
+                testEventRepeat()
                 testEventDeletionText()
                 testTaskCompletion()
                 testAlarms()
