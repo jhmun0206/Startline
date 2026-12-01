@@ -153,6 +153,7 @@ struct EventEditorView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SheetField {
                     Text(event?.title ?? "(제목 없음)")
+        .fontDesign(.monospaced)
                         .font(.title3)
                 }
                 SheetField {

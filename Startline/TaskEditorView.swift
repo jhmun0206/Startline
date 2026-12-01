@@ -137,6 +137,7 @@ struct TaskEditorView: View {
 
     /// 라디오 대신 좌우 2분할 버튼. 고른 쪽만 은은한 파란 배경으로 남는다.
     private var dueModeSelector: some View {
+        .fontDesign(.monospaced)
         HStack(spacing: 8) {
             modeButton("특정 날짜", .specificDate)
             modeButton("일정에 맞춰", .attachedToEvent)

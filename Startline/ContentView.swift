@@ -64,6 +64,10 @@ struct ContentView: View {
         }
         .frame(minWidth: 1040, idealWidth: 1400, minHeight: 700, idealHeight: 940)
         .environment(saver)
+        // 앱 전체 글꼴 — 시스템 고정폭(영문·숫자 SF Mono, 한글 Apple SD Gothic Neo).
+        // 크기를 직접 지정한 `.system(size:weight:)` 도 디자인을 따로 주지 않았으면 이 값을 따른다.
+        // 시트와 팝오버는 별도 창이라 각 루트에도 같은 한 줄을 둔다.
+        .fontDesign(.monospaced)
         .environment(draft)
         .environment(selection)
         // 명세서 9.2 롤링 스케줄러 — 아래 시점마다 전체를 다시 계산해 예약한다.

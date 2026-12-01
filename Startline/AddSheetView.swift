@@ -60,6 +60,7 @@ struct AddSheetView: View {
             }
         }
         .frame(width: SheetMetrics.width)
+        .fontDesign(.monospaced)
         .onAppear { tab = initialTab }
     }
 }
