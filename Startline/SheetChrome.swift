@@ -221,7 +221,6 @@ struct CalendarPickerField: View {
         .buttonStyle(.plain)
         .popover(isPresented: $isShowingList, arrowEdge: .bottom) {
             list
-                .fontDesign(.monospaced)
         }
     }
 

@@ -137,7 +137,6 @@ struct TaskEditorView: View {
             .padding(16)
         }
         .frame(width: SheetMetrics.width)
-        .fontDesign(.monospaced)
         .onAppear(perform: load)
         .onChange(of: dueMode) { _, _ in contextDidChange() }
         .onChange(of: parentKey) { _, _ in contextDidChange() }

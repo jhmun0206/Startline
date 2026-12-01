@@ -922,7 +922,6 @@ private struct MonthHeaderView: View {
                 }
                 .popover(isPresented: $isShowingCalendarList, arrowEdge: .bottom) {
                     CalendarFilterList(manager: manager)
-                        .fontDesign(.monospaced)
                 }
 
                 HeaderIconButton(help: "알림 상태") {
@@ -932,7 +931,6 @@ private struct MonthHeaderView: View {
                 }
                 .popover(isPresented: $isShowingNotifications, arrowEdge: .bottom) {
                     NotificationStatusView(scheduler: scheduler)
-                        .fontDesign(.monospaced)
                 }
 
                 HeaderIconButton(help: "다시 불러오기") {

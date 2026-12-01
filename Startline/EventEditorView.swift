@@ -153,7 +153,6 @@ struct EventEditorView: View {
             }
         }
         .frame(width: SheetMetrics.width)
-        .fontDesign(.monospaced)
         .onAppear(perform: load)
         .onAppear(perform: loadLinkedTasks)
         // 시트에 적힌 날짜를 캘린더에서 눈으로 확인할 수 있어야 한다.
