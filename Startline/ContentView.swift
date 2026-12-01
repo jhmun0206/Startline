@@ -8,6 +8,7 @@
 import AppKit
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
@@ -63,11 +64,11 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 1040, idealWidth: 1400, minHeight: 700, idealHeight: 940)
-        .environment(saver)
         // 앱 전체 글꼴 — 시스템 고정폭(영문·숫자 SF Mono, 한글 Apple SD Gothic Neo).
         // 크기를 직접 지정한 `.system(size:weight:)` 도 디자인을 따로 주지 않았으면 이 값을 따른다.
         // 시트와 팝오버는 별도 창이라 각 루트에도 같은 한 줄을 둔다.
         .fontDesign(.monospaced)
+        .environment(saver)
         .environment(draft)
         .environment(selection)
         // 명세서 9.2 롤링 스케줄러 — 아래 시점마다 전체를 다시 계산해 예약한다.
@@ -94,6 +95,13 @@ struct ContentView: View {
 
     /// 할 일 전체를 부모 일정까지 반영해 계산한 뒤 알림을 다시 깐다.
     private func rescheduleNotifications() async {
+        // 알림 권한을 종 아이콘 팝오버 안에서만 물으면, 그걸 열지 않은 사용자는 알림이 하나도
+        // 울리지 않는다. 미완료 할 일이 처음 생긴 시점에 한 번 묻는다. 시스템은 한 번만 묻고,
+        // 거절하면 `.denied` 가 되어 다시 여기로 오지 않는다(헤더 아이콘이 `bell.slash` 로 바뀐다).
+        await scheduler.refreshAuthorization()
+        if scheduler.authorization == .notDetermined, allTasks.contains(where: { !$0.isCompleted }) {
+            _ = await scheduler.requestAuthorization()
+        }
         let resolver = TaskResolver(manager: manager, now: Date())
         await scheduler.reschedule(for: resolver.resolve(allTasks))
     }
@@ -121,7 +129,7 @@ private struct AccessRequestView: View {
             Text("캘린더 접근이 필요합니다")
                 .font(.title2.bold())
 
-            Text("등록된 일정을 읽어 무엇을 언제 시작해야 하는지 알려드려요.\n일정을 고치거나 밖으로 보내지 않습니다.")
+            Text("캘린더의 일정을 읽고, 이 앱에서 만들거나 고친 일정을 캘린더에 저장해요.\n일정 내용을 밖으로 보내지 않아요.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
