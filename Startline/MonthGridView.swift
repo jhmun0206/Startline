@@ -388,7 +388,7 @@ private struct WeekRow: View {
                 ForEach(Array(layout.overflowByColumn.keys.sorted()), id: \.self) { column in
                     if let count = layout.overflowByColumn[column] {
                         Text("+\(count)")
-                            .font(.system(size: metrics.titleFontSize, weight: .semibold))
+                            .font(.system(size: metrics.titleFontSize, weight: .medium))
                             .foregroundStyle(.secondary)
                             .frame(width: max(0, columnWidth - GridInsets.barInset * 4), alignment: .leading)
                             .offset(
@@ -480,7 +480,7 @@ private struct DayCellBackground: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("\(dayNumber)")
-                    .font(.system(size: metrics.dayNumberFontSize, weight: isToday ? .bold : .regular))
+                    .font(.system(size: metrics.dayNumberFontSize, weight: isToday ? .semibold : .regular))
                     .foregroundStyle(numberColor)
                     .frame(width: metrics.dayNumberFontSize + 7, height: metrics.dayNumberFontSize + 7)
                     .background {
@@ -584,7 +584,7 @@ private struct EventBar: View {
                 }
                 // 제목은 막대 시작 부분에 한 번만.
                 Text(title)
-                    .font(.system(size: metrics.titleFontSize, weight: .medium))
+                    .font(.system(size: metrics.titleFontSize, weight: .regular))
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
@@ -696,7 +696,7 @@ private struct TaskBar: View {
             }
 
             Text(task.title)
-                .font(.system(size: metrics.titleFontSize, weight: .medium))
+                .font(.system(size: metrics.titleFontSize, weight: .regular))
                 .strikethrough(isDone)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -809,7 +809,7 @@ struct EventPreviewCard: View {
             PreviewKindLabel(kind: .event)
 
             Text(event.title ?? "(제목 없음)")
-                .font(.headline)
+                .font(.headline.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
 
             Label(timeText, systemImage: "clock")
@@ -870,7 +870,7 @@ private struct MonthHeaderView: View {
             // `.title2` 기준으로 "2026년 12월" 이 들어가는 폭이다.
             // 글꼴 크기를 바꾸면 이 값도 함께 봐야 한다.
             Text(monthTitle)
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold))
                 .frame(width: Self.titleWidth, alignment: .leading)
 
             // 제목만 왼쪽에 남기고 나머지는 전부 오른쪽 끝으로 민다.
@@ -1044,7 +1044,7 @@ struct CalendarFilterList: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("보여줄 것")
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 12)
                 Button("전체 선택") { manager.showAllCalendars() }
@@ -1130,7 +1130,7 @@ private struct WeekdayHeaderView: View {
         HStack(spacing: 0) {
             ForEach(headers) { header in
                 Text(header.symbol)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.weekdayLabel(for: header.weekday))
                     .frame(maxWidth: .infinity)
             }
@@ -1178,7 +1178,7 @@ struct TaskPreviewCard: View {
 
             // 그리드에서 잘려 보이던 제목을 온전히 보여준다.
             Text(task.title)
-                .font(.headline)
+                .font(.headline.weight(.medium))
                 .strikethrough(task.isCompleted)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -1197,7 +1197,7 @@ struct TaskPreviewCard: View {
                 isCompleted: task.isCompleted
             )
             Label(timeLine.due, systemImage: "checkmark.circle")
-                .font(.callout.weight(.medium))
+                .font(.callout)
                 .foregroundStyle(.secondary)
             if let alarm = timeLine.alarm {
                 Label(alarm, systemImage: "bell")
@@ -1208,7 +1208,7 @@ struct TaskPreviewCard: View {
             HStack(spacing: 6) {
                 if task.isCompleted {
                     Text("완료")
-                        .font(.caption2.bold())
+                        .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.secondary.opacity(0.18), in: Capsule())
@@ -1267,7 +1267,7 @@ private struct PreviewKindLabel: View {
 
     var body: some View {
         Label(kind.title, systemImage: kind.symbol)
-            .font(.caption2.bold())
+            .font(.caption2.weight(.semibold))
             .foregroundStyle(kind.tint)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
@@ -1311,7 +1311,7 @@ private struct DraftBar: View {
                 .frame(width: 3)
 
             Text("새로운 일정")
-                .font(.system(size: metrics.titleFontSize, weight: .medium))
+                .font(.system(size: metrics.titleFontSize, weight: .regular))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .foregroundStyle(.primary)

@@ -164,7 +164,7 @@ struct TaskEditorView: View {
 
         return Text(label)
             .font(.callout)
-            .fontWeight(isOn ? .semibold : .regular)
+            .fontWeight(isOn ? .medium : .regular)
             .foregroundStyle(isOn ? Color.accentColor : .primary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
@@ -201,7 +201,7 @@ struct TaskEditorView: View {
                         .fill(parentEvent.calendar.map { Color(cgColor: $0.cgColor) } ?? .gray)
                         .frame(width: 9, height: 9)
                     Text(parentEvent.title ?? "(제목 없음)")
-                        .font(.callout.bold())
+                        .font(.callout.weight(.semibold))
                         .lineLimit(1)
                     Spacer(minLength: 6)
                 }

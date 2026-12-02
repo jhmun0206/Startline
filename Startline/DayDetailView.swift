@@ -509,7 +509,7 @@ struct DayDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(dateTitle)
-                    .font(.title3.bold())
+                    .font(.title3.weight(.semibold))
                 Spacer(minLength: 8)
                 Button {
                     isAddingItem = true

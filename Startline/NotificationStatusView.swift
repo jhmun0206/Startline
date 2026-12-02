@@ -21,7 +21,7 @@ struct NotificationStatusView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("알림")
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
             switch scheduler.authorization {

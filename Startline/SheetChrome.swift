@@ -59,7 +59,7 @@ struct SheetHeader: View {
                 // 시트의 머리글이다. 본문 입력란(.title3)보다 작으면 머리글로 읽히지 않는다.
                 // 크기는 입력란과 같게 두고 굵기로 구분한다. .bold 는 과하다.
                 Text(title)
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.medium))
                     .foregroundStyle(.secondary)
             }
 
@@ -283,7 +283,7 @@ struct SheetChip: View {
     var body: some View {
         Text(label)
             .font(.caption2)
-            .fontWeight(isOn ? .semibold : .regular)
+            .fontWeight(isOn ? .medium : .regular)
             .foregroundStyle(isOn ? Color.accentColor : .secondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)

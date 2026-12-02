@@ -123,7 +123,7 @@ private struct AccessRequestView: View {
                 .foregroundStyle(.tint)
 
             Text("캘린더 접근이 필요합니다")
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold))
 
             Text("캘린더의 일정을 읽고, 이 앱에서 만들거나 고친 일정을 캘린더에 저장해요.\n일정 내용을 밖으로 보내지 않아요.")
                 .font(.callout)
@@ -162,7 +162,7 @@ private struct AccessDeniedView: View {
                 .foregroundStyle(.secondary)
 
             Text("캘린더 접근이 거부되어 있습니다")
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold))
 
             Text("시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서\nStartline을 허용한 뒤 앱을 다시 실행해 주세요.")
                 .font(.callout)

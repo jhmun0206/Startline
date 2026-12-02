@@ -45,7 +45,7 @@ struct MiniCalendarPicker: View {
     private var monthHeader: some View {
         HStack(spacing: 6) {
             Text(Self.monthFormatter.string(from: month))
-                .font(.callout.bold())
+                .font(.callout.weight(.semibold))
             Spacer()
             Button { step(-1) } label: { Image(systemName: "chevron.left") }
                 .help("이전 달")
@@ -115,7 +115,7 @@ struct MiniCalendarPicker: View {
     @ViewBuilder
     private var dayEventList: some View {
         Text(Self.dayFormatter.string(from: selectedDay))
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
 
         if dayEvents.isEmpty {

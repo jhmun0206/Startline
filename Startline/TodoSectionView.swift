@@ -109,7 +109,7 @@ struct SectionLabel: View {
 
     var body: some View {
         Label(title, systemImage: systemImage)
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
     }
 }
@@ -200,7 +200,7 @@ struct JudgmentBadge: View {
 
     var body: some View {
         Text(judgment.label)
-            .font(.caption2.bold())
+            .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(color.opacity(0.18), in: Capsule())
@@ -326,7 +326,7 @@ struct TaskRow: View {
     /// `.secondary` 와 `.tertiary` 는 시스템 계층색이라 다크 모드에서도 두 단계 차이가 유지된다.
     private var detailText: Text {
         let line = timeLine
-        let due = Text(line.due).foregroundStyle(.secondary).fontWeight(.medium)
+        let due = Text(line.due).foregroundStyle(.secondary).fontWeight(.regular)
         guard let alarm = line.alarm else { return due }
         return due
             + Text(" · ").foregroundStyle(.tertiary)
