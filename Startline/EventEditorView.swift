@@ -67,6 +67,8 @@ struct EventEditorView: View {
     @State private var loadedForm: FormSnapshot?
     /// 불러올 때 폼에 넣은 끝 시각(표시용 보정값). 끝을 건드렸는지 가린다.
     @State private var loadedEnd: Date?
+    /// 직전의 시작. 시작을 옮기면 그만큼 끝도 옮긴다.
+    @State private var lastStart: Date?
 
     /// 일정 본문에서 사용자가 고칠 수 있는 값 전부.
     private struct FormSnapshot: Equatable {
@@ -161,7 +163,11 @@ struct EventEditorView: View {
         // 시트에 적힌 날짜를 캘린더에서 눈으로 확인할 수 있어야 한다.
         // 새 일정을 만드는 동안 그리드에 임시 막대를 띄우고, 날짜를 바꾸면 따라 움직인다.
         .onAppear(perform: syncDraft)
-        .onChange(of: startDay) { _, _ in syncDraft() }
+        .onChange(of: startDay) { _, _ in
+            startDidChange()
+            syncDraft()
+        }
+        .onChange(of: startTime) { _, _ in startDidChange() }
         .onChange(of: endDay) { _, _ in syncDraft() }
         .onChange(of: isAllDay) { _, _ in
             syncDraft()
@@ -563,6 +569,7 @@ struct EventEditorView: View {
             // 드래그로 여러 날을 고른 경우엔 종일 일정이 자연스럽다.
             isAllDay = defaultEndDate.map { !calendar.isDate($0, inSameDayAs: defaultDate) } ?? false
             selectedCalendarID = manager.defaultWritableCalendar?.calendarIdentifier
+            lastStart = combined(day: startDay, time: startTime)
             return
         }
 
@@ -580,6 +587,33 @@ struct EventEditorView: View {
         selectedCalendarID = event.calendar?.calendarIdentifier
             ?? manager.defaultWritableCalendar?.calendarIdentifier
         loadedForm = formSnapshot
+        lastStart = combined(day: startDay, time: startTime)
+    }
+
+    /// 시작을 옮기면 끝도 같은 만큼 옮긴다. 길이를 지킨다.
+    ///
+    /// 안 그러면 시작을 15시로 바꾸는 순간 끝(11시)이 시작보다 빨라져 오류가 뜨고,
+    /// 끝을 따로 한 번 더 고쳐야 한다. 끝을 직접 고친 뒤에는 그 길이가 기준이 된다.
+    private func startDidChange() {
+        let newStart = combined(day: startDay, time: startTime)
+        guard let previous = lastStart else {
+            lastStart = newStart
+            return
+        }
+        let delta = newStart.timeIntervalSince(previous)
+        guard delta != 0 else { return }
+        lastStart = newStart
+
+        var base = combined(day: endDay, time: endTime)
+        // 끝을 건드리지 않았으면 폼의 표시용 보정값이 아니라 일정에 있던 끝에서 옮긴다. (자정 끝 보존)
+        if !isAllDay, let event, !event.isAllDay,
+           let loadedEnd, endDay == loadedEnd, endTime == loadedEnd,
+           let originalEnd = event.endDate {
+            base = originalEnd
+        }
+        let newEnd = base.addingTimeInterval(delta)
+        endDay = newEnd
+        endTime = newEnd
     }
 
     /// 날짜와 시각을 합친다.
