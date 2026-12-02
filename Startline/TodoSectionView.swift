@@ -109,7 +109,7 @@ struct SectionLabel: View {
 
     var body: some View {
         Label(title, systemImage: systemImage)
-            .font(.caption.weight(.semibold))
+            .font(.callout.weight(.semibold))
             .foregroundStyle(.secondary)
     }
 }

@@ -331,7 +331,12 @@ struct DayDetailView: View {
             title: "일정",
             systemImage: "calendar",
             isEmpty: events.isEmpty,
-            emptyText: "일정이 없습니다."
+            emptyText: "일정이 없습니다.",
+            addTitle: "일정 추가",
+            onAdd: {
+                addInitialTab = .event
+                isAddingItem = true
+            }
         ) {
             ForEach(events) { dayEvent in
                 eventCard(dayEvent)
@@ -442,6 +447,7 @@ struct DayDetailView: View {
             systemImage: "checklist",
             isEmpty: sectionTasks.isEmpty,
             emptyText: "할 일이 없습니다.",
+            addTitle: "할 일 추가",
             onAdd: {
                 addInitialTab = .task
                 isAddingItem = true
@@ -513,31 +519,9 @@ struct DayDetailView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(dateTitle)
-                    .font(.title3.weight(.semibold))
-                Spacer(minLength: 8)
-                Button {
-                    addInitialTab = .event
-                    isAddingItem = true
-                } label: {
-                    Label("일정 추가", systemImage: "plus")
-                        .font(.callout)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(Color.accentColor.opacity(0.14))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .strokeBorder(Color.accentColor.opacity(0.45), lineWidth: 1)
-                        )
-                        .foregroundStyle(Color.accentColor)
-                }
-                .buttonStyle(.plain)
-                .help("일정이나 할 일 추가")
-            }
+            // 추가 버튼은 여기 두지 않는다. 「일정」·「할 일」 섹션 머리글에 같은 모양으로 하나씩 있다.
+            Text(dateTitle)
+                .font(.title3.weight(.semibold))
 
             Text("일정 \(events.count)개 · 할 일 \(visibleTaskCount)개")
                 .font(.caption)
@@ -678,24 +662,21 @@ private struct PanelSection<Content: View>: View {
     let systemImage: String
     let isEmpty: Bool
     let emptyText: String
-    /// 값이 있으면 제목 옆에 「+」 를 둔다. 이 섹션에 바로 추가하는 길이다.
+    /// 추가 버튼의 글자. 「일정 추가」 / 「할 일 추가」.
+    var addTitle: String = ""
+    /// 값이 있으면 머리글 오른쪽 끝에 추가 버튼을 둔다. 이 섹션에 바로 추가하는 길이다.
     var onAdd: (() -> Void)?
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
+            // 두 섹션의 추가 버튼은 **같은 자리, 같은 모양**이다. 하나는 머리글 옆 알약,
+            // 하나는 제목 옆 작은 + 로 갈라져 있으면 같은 종류의 버튼으로 읽히지 않는다.
+            HStack(alignment: .center, spacing: 8) {
                 SectionLabel(title: title, systemImage: systemImage)
+                Spacer(minLength: 8)
                 if let onAdd {
-                    Button(action: onAdd) {
-                        Image(systemName: "plus")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 22, height: 22)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("\(title) 추가")
+                    SectionAddButton(title: addTitle, action: onAdd)
                 }
             }
 
@@ -708,3 +689,34 @@ private struct PanelSection<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+/// 섹션 머리글의 추가 버튼. 옅은 강조색 바탕과 테두리로 누를 수 있는 자리임을 보인다.
+private struct SectionAddButton: View {
+    let title: String
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: "plus")
+                .font(.callout)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.accentColor.opacity(isHovering ? 0.22 : 0.14))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(Color.accentColor.opacity(0.45), lineWidth: 1)
+                )
+                .foregroundStyle(Color.accentColor)
+                .contentShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(title)
+    }
+}
+
