@@ -77,6 +77,8 @@ struct DayDetailView: View {
     }
     @State private var editingTask: ManagedTask?
     @State private var isAddingItem = false
+    /// 추가 시트를 어느 탭으로 열지.
+    @State private var addInitialTab: AddSheetView.Tab = .event
     /// 「일정 추가」에서 만든 일정을 부모로 이어받은 할 일 입력.
     @State private var taskParentPreset: EKEvent?
     /// 부모 일정이 사라져 독립 할 일로 전환된 항목들. (명세서 4.2)
@@ -234,7 +236,7 @@ struct DayDetailView: View {
         // 뷰 본문이 아니라 여기서 정리하므로 렌더링 중 저장이 일어나지 않는다.
         .onChange(of: manager.storeChangeToken) { _, _ in syncLinks() }
         .sheet(isPresented: $isAddingItem) {
-            AddSheetView(manager: manager, defaultDate: manager.selectedDate)
+            AddSheetView(manager: manager, defaultDate: manager.selectedDate, initialTab: addInitialTab)
         }
         .sheet(item: $editingTask) { task in
             TaskEditorView(
@@ -439,7 +441,11 @@ struct DayDetailView: View {
             title: "할 일",
             systemImage: "checklist",
             isEmpty: sectionTasks.isEmpty,
-            emptyText: "할 일이 없습니다."
+            emptyText: "할 일이 없습니다.",
+            onAdd: {
+                addInitialTab = .task
+                isAddingItem = true
+            }
         ) {
             ForEach(sectionTasks) { resolved in
                 // 일정 카드와 같은 방식이다. 하이라이트는 카드 안쪽만 칠한다.
@@ -512,6 +518,7 @@ struct DayDetailView: View {
                     .font(.title3.weight(.semibold))
                 Spacer(minLength: 8)
                 Button {
+                    addInitialTab = .event
                     isAddingItem = true
                 } label: {
                     Label("일정 추가", systemImage: "plus")
@@ -671,11 +678,26 @@ private struct PanelSection<Content: View>: View {
     let systemImage: String
     let isEmpty: Bool
     let emptyText: String
+    /// 값이 있으면 제목 옆에 「+」 를 둔다. 이 섹션에 바로 추가하는 길이다.
+    var onAdd: (() -> Void)?
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel(title: title, systemImage: systemImage)
+            HStack(spacing: 4) {
+                SectionLabel(title: title, systemImage: systemImage)
+                if let onAdd {
+                    Button(action: onAdd) {
+                        Image(systemName: "plus")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("\(title) 추가")
+                }
+            }
 
             if isEmpty {
                 EmptyNote(text: emptyText)
