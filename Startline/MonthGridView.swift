@@ -436,7 +436,12 @@ private struct WeekRow: View {
                 continuesAfter: segment.continuesAfter,
                 isHighlighted: selection.isHighlighted(anyOf: keys),
                 isSelected: selection.isSelected(anyOf: keys),
-                onSelect: { selection.select(occurrenceKeys: keys, among: resolvedTasks) },
+                onSelect: {
+                    selection.select(occurrenceKeys: keys, among: resolvedTasks)
+                    // 막대를 고르면 우측 패널도 그 날짜로 따라온다. 안 그러면 고른 일정의 내용을
+                    // 보려고 빈 칸을 다시 눌러야 하고, 그 순간 막대 선택이 풀린다.
+                    onSelect(days[segment.startColumn])
+                },
                 onOpen: { onOpenEvent(dayEvent) }
             )
         case .task(let item):
@@ -448,7 +453,11 @@ private struct WeekRow: View {
                 continuesAfter: segment.continuesAfter,
                 isHighlighted: selection.isHighlighted(taskID: item.resolved.id),
                 isSelected: selection.isSelected(taskID: item.resolved.id),
-                onSelect: { selection.select(task: item.resolved, among: resolvedTasks) },
+                onSelect: {
+                    selection.select(task: item.resolved, among: resolvedTasks)
+                    // 할 일 막대는 마감 쪽 끝이 그 주에서 마지막 칸이다.
+                    onSelect(days[segment.endColumn])
+                },
                 onOpen: { onOpenTask(item.resolved) }
             )
         case .draft:
