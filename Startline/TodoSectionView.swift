@@ -255,6 +255,9 @@ struct TaskRow: View {
             } label: {
                 Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(task.isCompleted ? Color.accentColor : .secondary)
+                    // 글리프(약 16pt)만 눌리면 조금 빗나가도 행이 대신 반응한다. 판정 영역을 넓힌다.
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
 
@@ -283,9 +286,9 @@ struct TaskRow: View {
                     SnoozeChip(text: "30분 미뤄짐 · \(StartlineFormat.spokenTime(pendingSnooze))에 다시 알림")
                 }
             }
-            // 체크박스는 제외하고 본문만 눌러야 수정 시트가 열린다.
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onEdit)
+            // 본문은 일정 카드·그리드 막대와 같다 — 한 번은 고르기, 두 번은 열기.
+            // 그 판정은 바깥의 `HoverRegion` 이 한다. 여기서 따로 탭을 받으면 한 번 클릭에
+            // 시트가 열려, 완료 동그라미를 조금만 빗나가도 수정 시트가 뜬다.
         }
         .padding(.vertical, 2)
         .contextMenu {
