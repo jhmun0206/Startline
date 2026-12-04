@@ -20,6 +20,8 @@ struct DayDetailView: View {
     @Binding var addRange: ClosedRange<Date>?
     /// 그리드에서 클릭한 할 일.
     @Binding var taskToOpen: ManagedTask?
+    /// 메뉴 「새 할 일」. 값이 들어오면 추가 시트를 할 일 탭으로 연다.
+    @Binding var addTaskOnDate: Date?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(PersistenceReporter.self) private var saver
@@ -235,6 +237,12 @@ struct DayDetailView: View {
         // 캘린더 앱 등에서 일정이 바뀌면 CalendarManager 가 토큰을 올린다.
         // 뷰 본문이 아니라 여기서 정리하므로 렌더링 중 저장이 일어나지 않는다.
         .onChange(of: manager.storeChangeToken) { _, _ in syncLinks() }
+        .onChange(of: addTaskOnDate) { _, requested in
+            guard requested != nil else { return }
+            addInitialTab = .task
+            isAddingItem = true
+            addTaskOnDate = nil
+        }
         .sheet(isPresented: $isAddingItem) {
             AddSheetView(manager: manager, defaultDate: manager.selectedDate, initialTab: addInitialTab)
         }

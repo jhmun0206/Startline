@@ -31,6 +31,8 @@ struct ContentView: View {
     @State private var addRange: ClosedRange<Date>?
     /// 그리드에서 클릭한 할 일.
     @State private var taskToOpen: ManagedTask?
+    /// 메뉴 「새 할 일」. 우측 패널이 추가 시트를 할 일 탭으로 연다.
+    @State private var addTaskOnDate: Date?
 
     var body: some View {
         Group {
@@ -57,13 +59,15 @@ struct ContentView: View {
                         eventToOpen: $eventToOpen,
                         addOnDate: $addOnDate,
                         addRange: $addRange,
-                        taskToOpen: $taskToOpen
+                        taskToOpen: $taskToOpen,
+                        addTaskOnDate: $addTaskOnDate
                     )
                         .frame(minWidth: 300, idealWidth: 360, maxWidth: 520)
                 }
             }
         }
         .frame(minWidth: 1040, idealWidth: 1400, minHeight: 700, idealHeight: 940)
+        .focusedSceneValue(\.startlineActions, menuActions)
         .environment(saver)
         .environment(draft)
         .environment(selection)
@@ -87,6 +91,18 @@ struct ContentView: View {
         } message: {
             Text(saver.lastErrorMessage ?? "")
         }
+    }
+
+    /// 메뉴와 단축키가 부르는 동작. 캘린더 권한이 없으면 `nil` 이라 메뉴가 꺼진다.
+    private var menuActions: StartlineActions? {
+        guard manager.accessState == .authorized else { return nil }
+        return StartlineActions(
+            newEvent: { addOnDate = manager.selectedDate },
+            newTask: { addTaskOnDate = manager.selectedDate },
+            goToToday: { manager.goToToday() },
+            previousMonth: { manager.goToPreviousMonth() },
+            nextMonth: { manager.goToNextMonth() }
+        )
     }
 
     /// 할 일 전체를 부모 일정까지 반영해 계산한 뒤 알림을 다시 깐다.

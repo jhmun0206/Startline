@@ -85,6 +85,7 @@ struct StartlineApp: App {
             ContentView()
         }
         .modelContainer(StartlineStore.container)
+        .commands { StartlineCommands() }
     }
 }
 
@@ -159,4 +160,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
+}
+
+
+// MARK: - 메뉴와 단축키
+
+/// 메뉴가 부를 수 있는 동작. 캘린더 권한이 있어 본 화면이 떠 있을 때만 값이 있다.
+struct StartlineActions {
+    var newEvent: () -> Void
+    var newTask: () -> Void
+    var goToToday: () -> Void
+    var previousMonth: () -> Void
+    var nextMonth: () -> Void
+}
+
+private struct StartlineActionsKey: FocusedValueKey {
+    typealias Value = StartlineActions
+}
+
+extension FocusedValues {
+    var startlineActions: StartlineActions? {
+        get { self[StartlineActionsKey.self] }
+        set { self[StartlineActionsKey.self] = newValue }
+    }
+}
+
+/// 자주 하는 일은 키보드로도 된다. 창이 하나뿐인 앱이라 ⌘N 은 새 창이 아니라 새 일정이다.
+struct StartlineCommands: Commands {
+    @FocusedValue(\.startlineActions) private var actions
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("새 일정") { actions?.newEvent() }
+                .keyboardShortcut("n", modifiers: .command)
+                .disabled(actions == nil)
+            Button("새 할 일") { actions?.newTask() }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(actions == nil)
+        }
+        CommandMenu("이동") {
+            Button("오늘") { actions?.goToToday() }
+                .keyboardShortcut("t", modifiers: .command)
+                .disabled(actions == nil)
+            Divider()
+            Button("이전 달") { actions?.previousMonth() }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(actions == nil)
+            Button("다음 달") { actions?.nextMonth() }
+                .keyboardShortcut("]", modifiers: .command)
+                .disabled(actions == nil)
+        }
+    }
 }
