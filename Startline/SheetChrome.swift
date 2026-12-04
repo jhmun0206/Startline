@@ -281,18 +281,21 @@ struct SheetChip: View {
     let action: () -> Void
 
     var body: some View {
-        Text(label)
-            .font(.caption2)
-            .fontWeight(isOn ? .medium : .regular)
-            .foregroundStyle(isOn ? Color.accentColor : .secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(isOn ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.10))
-            )
-            .contentShape(Rectangle())
-            .onTapGesture(perform: action)
+        // 글자 + 탭 제스처로 두면 Tab 으로 닿지 않고 손쉬운 사용에도 버튼으로 잡히지 않는다.
+        Button(action: action) {
+            Text(label)
+                .font(.caption2)
+                .fontWeight(isOn ? .medium : .regular)
+                .foregroundStyle(isOn ? Color.accentColor : .secondary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(isOn ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.10))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
