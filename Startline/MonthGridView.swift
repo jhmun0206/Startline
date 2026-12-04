@@ -190,6 +190,11 @@ struct MonthGridView: View {
             openSelected(dayEvents: dayEvents, tasks: tasks)
             return selection.isEmpty ? .ignored : .handled
         }
+        // 화살표로 날짜를 옮긴다. 달 끝을 넘으면 그 달로 넘어간다.
+        .onKeyPress(.leftArrow) { manager.moveSelection(byDays: -1); return .handled }
+        .onKeyPress(.rightArrow) { manager.moveSelection(byDays: 1); return .handled }
+        .onKeyPress(.upArrow) { manager.moveSelection(byDays: -7); return .handled }
+        .onKeyPress(.downArrow) { manager.moveSelection(byDays: 7); return .handled }
         .padding(.horizontal, GridInsets.horizontal)
         .padding(.bottom, GridInsets.bottom)
         .id(manager.dataRevision)

@@ -280,6 +280,14 @@ final class CalendarManager {
         selectedDate = calendar.startOfDay(for: today)
     }
 
+    /// 선택 날짜를 며칠 옮긴다. 화살표 키가 부른다. 다른 달로 넘어가면 그 달을 보여준다.
+    func moveSelection(byDays days: Int) {
+        guard let target = calendar.date(byAdding: .day, value: days, to: selectedDate) else { return }
+        let day = calendar.startOfDay(for: target)
+        if !isInDisplayedMonth(day) { setDisplayedMonth(day) }
+        selectedDate = day
+    }
+
     func isInDisplayedMonth(_ date: Date) -> Bool {
         calendar.isDate(date, equalTo: displayedMonth, toGranularity: .month)
     }
