@@ -709,6 +709,16 @@ enum LinkIntegrityTests {
                 try completeVerify(store: arguments[1])
                 exit(report.finish())
 
+            case "--repeat-seed":
+                try repeatSeed(store: arguments[1], marker: arguments[2])
+
+            case "--repeat-act":
+                try repeatAct(store: arguments[1], marker: arguments[2])
+
+            case "--repeat-verify":
+                try repeatVerify(store: arguments[1])
+                exit(report.finish())
+
             case "--snooze-seed":
                 try snoozeSeed(store: arguments[1], marker: arguments[2])
 
@@ -743,6 +753,7 @@ enum LinkIntegrityTests {
                 testRiskAndMissed()
                 testDaysBeforeChips()
                 testEventRepeat()
+                testTaskRepeat()
                 testEventDeletionText()
                 testTaskCompletion()
                 testAlarms()

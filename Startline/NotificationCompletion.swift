@@ -29,7 +29,8 @@ enum NotificationCompletion {
         let descriptor = FetchDescriptor<ManagedTask>(predicate: #Predicate { $0.id == targetID })
         guard let task = try? context.fetch(descriptor).first else { return .notFound }
 
-        task.markDone(at: date)
+        // 반복하는 할 일이면 다음 회차가 같은 저장에 실린다. (TaskRepeat)
+        TaskRepeat.complete(task, in: context, at: date)
         do {
             // 지연 저장에 맡기지 않는다. 앱이 곧바로 다시 꺼질 수 있다.
             try context.save()

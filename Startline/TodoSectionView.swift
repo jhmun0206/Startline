@@ -269,6 +269,14 @@ struct TaskRow: View {
                         .foregroundStyle(task.isCompleted ? .secondary : .primary)
                         .lineLimit(2)
 
+                    // 반복하는 할 일이라는 표시. 끝낸 회차에는 붙이지 않는다 — 다음 회차가 따로 있다.
+                    if !task.isCompleted, task.repeatChoice != .none {
+                        Image(systemName: "repeat")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                            .help("\(task.repeatChoice.label) 반복")
+                    }
+
                     Spacer(minLength: 4)
 
                     if let judgment = resolved.judgment {
@@ -303,10 +311,11 @@ struct TaskRow: View {
 
     private func toggleDone() {
         saver.perform(modelContext) {
+            // 반복하는 할 일은 다음 회차를 함께 만들고 거둔다. (TaskRepeat)
             if task.isCompleted {
-                task.markNotStarted()
+                TaskRepeat.reopen(task, in: modelContext)
             } else {
-                task.markDone()
+                TaskRepeat.complete(task, in: modelContext)
             }
         }
     }

@@ -32,11 +32,13 @@ SOURCES=(
   "$ROOT/Startline/NotificationCompletion.swift"
   "$ROOT/Startline/GridSelection.swift"
   "$ROOT/Startline/GridLayout.swift"
+  "$ROOT/Startline/TaskRepeat.swift"
   "$ROOT/Tests/EventGroupingTests.swift"
   "$ROOT/Tests/GridTaskPlacementTests.swift"
   "$ROOT/Tests/RiskMissedTests.swift"
   "$ROOT/Tests/DaysBeforeChipsTests.swift"
   "$ROOT/Tests/EventRepeatTests.swift"
+  "$ROOT/Tests/TaskRepeatTests.swift"
   "$ROOT/Tests/EventDeletionTextTests.swift"
   "$ROOT/Tests/TaskCompletionTests.swift"
   "$ROOT/Tests/AlarmTests.swift"
@@ -153,6 +155,13 @@ STORE="$WORK/snooze.store"
 run_then_kill --snooze-seed "$WORK/s-seeded" "할 일 심기" || PERSIST=1
 run_then_kill --snooze-act "$WORK/s-done" "30분 미루기" || PERSIST=1
 "$BIN" --snooze-verify "$STORE" || PERSIST=1
+
+# ── 반복 할 일 완료 직후 kill -9 ──────────────────────────────
+# 완료 표시와 다음 회차 행이 한 번의 저장에 실리는지 본다. 한쪽만 남으면 회차가 사라지거나 둘이 된다.
+STORE="$WORK/repeat.store"
+run_then_kill --repeat-seed "$WORK/r-seeded" "반복 할 일 심기" || PERSIST=1
+run_then_kill --repeat-act "$WORK/r-done" "반복 할 일 완료" || PERSIST=1
+"$BIN" --repeat-verify "$STORE" || PERSIST=1
 STORE="$STORE_SAVED"
 
 # ── 스키마 이전 — 실제 스토어의 사본으로 ─────────────────────────

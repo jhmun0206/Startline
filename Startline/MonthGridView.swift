@@ -478,9 +478,9 @@ private struct WeekRow: View {
                     let task = item.resolved.task
                     saver.perform(modelContext) {
                         if task.isCompleted {
-                            task.markNotStarted()
+                            TaskRepeat.reopen(task, in: modelContext)
                         } else {
-                            task.markDone()
+                            TaskRepeat.complete(task, in: modelContext)
                         }
                     }
                 }

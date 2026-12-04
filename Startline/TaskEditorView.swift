@@ -56,6 +56,10 @@ struct TaskEditorView: View {
     /// 지금 맥락(특정 날짜 / 시각 일정 / 종일 일정)의 기본 알림. 맥락이 바뀌면 손대지 않은 칩만 새 기본값으로 옮긴다.
     @State private var contextDefault = StartAlarmInput.default
 
+    /// 반복. **「특정 날짜」 할 일에만** 둔다. 일정에 맞춘 할 일의 반복은 일정이 정한다.
+    @State private var repeatChoice: EventRepeat = .none
+    @State private var loadedRepeat: EventRepeat = .none
+
     /// 불러온 마감과 방식. 닫을 때 되물을지 가린다.
     @State private var loadedDueAt: Date?
     @State private var loadedDueMode: DueMode?
@@ -107,6 +111,15 @@ struct TaskEditorView: View {
                             }
                         }
                         .environment(\.locale, .startlineDisplay)
+
+                        SheetField(verticalPadding: 6) {
+                            RepeatChips(
+                                selection: $repeatChoice,
+                                start: dueAt,
+                                calendar: manager.calendar,
+                                previewPrefix: "다음 마감"
+                            )
+                        }
 
                     case .attachedToEvent:
                         parentEventRow
@@ -340,6 +353,8 @@ struct TaskEditorView: View {
         loadedAlarmInput = alarmInput
         loadedDueAt = dueAt
         loadedDueMode = dueMode
+        repeatChoice = task.repeatChoice
+        loadedRepeat = repeatChoice
     }
 
     private func delete() {
@@ -366,9 +381,11 @@ struct TaskEditorView: View {
                 || (loadedDueAt != nil && dueAt != loadedDueAt)
                 || (loadedDueMode != nil && dueMode != loadedDueMode)
                 || parentKey != loadedParentKey
+                || repeatChoice != loadedRepeat
         }
         return !title.trimmingCharacters(in: .whitespaces).isEmpty
             || parentEvent != nil
+            || repeatChoice != .none
     }
 
     private func save() {
@@ -384,6 +401,12 @@ struct TaskEditorView: View {
                 task.leadTime = leadTime
             }
             apply(to: task)
+            // 반복은 독립 할 일에만 둔다. 일정에 붙였으면 지운다. 손대지 않았으면 저장값을 다시 쓰지 않는다.
+            if task.isAttached {
+                task.repeatRule = nil
+            } else if repeatChoice != loadedRepeat {
+                task.setRepeat(repeatChoice)
+            }
         } else {
             // 새로 만들 때는 「일정에 맞춰」로 고르고 실제로 일정을 집었을 때만 붙인다.
             let parent = dueMode == .attachedToEvent ? parentEvent : nil
@@ -403,6 +426,7 @@ struct TaskEditorView: View {
                     dueAt: dueAt,
                     leadTime: leadTime
                 )
+                newTask.setRepeat(repeatChoice)
             }
             modelContext.insert(newTask)
         }

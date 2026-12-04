@@ -692,9 +692,9 @@ enum EventRepeat: String, CaseIterable, Hashable {
     }
 
     /// 「다음 일정: 12월 9일 (수)」. 반복하지 않으면 `nil`.
-    func preview(start: Date, calendar: Calendar) -> String? {
+    func preview(start: Date, calendar: Calendar, prefix: String = "다음 일정") -> String? {
         guard let next = nextOccurrence(after: start, calendar: calendar) else { return nil }
-        return "다음 일정: \(StartlineFormat.spokenDay.string(from: next))"
+        return "\(prefix): \(StartlineFormat.spokenDay.string(from: next))"
     }
 }
 
@@ -704,6 +704,8 @@ struct RepeatChips: View {
     /// 지금 폼에 적힌 시작. 미리보기 계산에만 쓴다.
     let start: Date
     let calendar: Calendar
+    /// 미리보기 머리말. 일정은 「다음 일정」, 할 일은 「다음 마감」.
+    var previewPrefix = "다음 일정"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -719,7 +721,7 @@ struct RepeatChips: View {
                 Spacer(minLength: 0)
             }
 
-            if let preview = selection.preview(start: start, calendar: calendar) {
+            if let preview = selection.preview(start: start, calendar: calendar, prefix: previewPrefix) {
                 Text(preview)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)

@@ -125,6 +125,19 @@ final class ManagedTask {
     ///
     /// 선택형 필드라 SwiftData 가 가벼운 이전으로 붙인다. 기존 행은 `nil` 로 읽힌다.
     var snoozedUntil: Date?
+    /// 반복 규칙의 원시값 (`EventRepeat.rawValue` — "daily"·"weekly"·"monthly"). 반복하지 않으면 `nil`.
+    ///
+    /// **독립 할 일에만 쓴다.** 일정에 딸린 할 일의 반복은 일정이 정한다.
+    /// 열거형이 아니라 문자열로 둔다. 모르는 값이 들어 있어도 행을 읽을 수 있어야 한다 —
+    /// 읽는 쪽(`repeatChoice`)이 모르는 값을 「반복 안 함」으로 본다.
+    ///
+    /// 선택형 필드라 SwiftData 가 가벼운 이전으로 붙인다. 기존 행은 `nil` 로 읽힌다.
+    var repeatRule: String?
+    /// 이 회차를 끝낼 때 만들어 둔 **다음 회차 행의 id**. (`TaskRepeat.complete`)
+    ///
+    /// 완료를 되돌릴 때 손대지 않은 다음 회차를 함께 거두는 데 쓴다. 값이 있으면 다음 회차를
+    /// 이미 만들었다는 뜻이라, 같은 회차를 두 번 끝내도 다음 회차가 둘 생기지 않는다.
+    var spawnedNextID: UUID?
     var createdAt: Date = Date()
 
     /// 독립 할 일.
