@@ -356,6 +356,9 @@ private struct WeekRow: View {
     let onOpenEvent: (DayEvent) -> Void
     let onOpenTask: (ResolvedTask) -> Void
 
+    @Environment(\.modelContext) private var modelContext
+    @Environment(PersistenceReporter.self) private var saver
+
     private var calendar: Calendar { manager.calendar }
 
     var body: some View {
@@ -449,6 +452,10 @@ private struct WeekRow: View {
                 },
                 onOpen: { onOpenEvent(dayEvent) }
             )
+            // 우측 패널과 같은 길. 삭제는 확인 흐름이 패널에 있어 여기 두지 않는다.
+            .contextMenu {
+                Button("열기") { onOpenEvent(dayEvent) }
+            }
         case .task(let item):
             TaskBar(
                 metrics: metrics,
@@ -465,6 +472,20 @@ private struct WeekRow: View {
                 },
                 onOpen: { onOpenTask(item.resolved) }
             )
+            .contextMenu {
+                // 패널의 할 일 행과 같은 문구·같은 저장 경로다. (BL-066)
+                Button(item.resolved.task.isCompleted ? "미완료로 되돌리기" : "완료") {
+                    let task = item.resolved.task
+                    saver.perform(modelContext) {
+                        if task.isCompleted {
+                            task.markNotStarted()
+                        } else {
+                            task.markDone()
+                        }
+                    }
+                }
+                Button("편집") { onOpenTask(item.resolved) }
+            }
         case .draft:
             DraftBar(
                 metrics: metrics,
