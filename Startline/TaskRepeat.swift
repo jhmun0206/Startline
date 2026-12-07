@@ -102,6 +102,25 @@ enum TaskRepeat {
         }
     }
 
+    /// 이 회차를 끝낼 때 만들어 둔 다음 회차 — **아직 끝내지 않은 것만.** 없으면 `nil`.
+    ///
+    /// 끝낸 회차를 지울 때 「다음 회차도 함께 지울지」 묻는 데 쓴다.
+    static func pendingNext(of task: ManagedTask, in context: ModelContext) -> ManagedTask? {
+        guard let nextID = task.spawnedNextID else { return nil }
+        let descriptor = FetchDescriptor<ManagedTask>(predicate: #Predicate { $0.id == nextID })
+        guard let next = try? context.fetch(descriptor).first, !next.isCompleted else { return nil }
+        return next
+    }
+
+    /// 할 일을 지운다. `includingNext` 면 아직 끝내지 않은 다음 회차도 함께 지워 반복을 멈춘다.
+    /// 저장은 부르는 쪽이 한다. 이미 끝낸 회차들은 지우지 않는다 — 기록이다.
+    static func delete(_ task: ManagedTask, includingNext: Bool, in context: ModelContext) {
+        if includingNext, let next = pendingNext(of: task, in: context) {
+            context.delete(next)
+        }
+        context.delete(task)
+    }
+
     /// 만들어진 뒤 사용자가 건드리지 않은 다음 회차인지.
     static func isUntouched(_ spawned: ManagedTask, spawnedFrom task: ManagedTask) -> Bool {
         !spawned.isCompleted

@@ -25,7 +25,16 @@ struct AddSheetView: View {
 
     @Environment(DraftEventPreview.self) private var draft
 
-    @State private var tab: Tab = .event
+    /// 처음 탭은 **만들어질 때** 정한다. 뜬 뒤에 바꾸면 한 박자 늦어 일정 탭이 먼저 보인다.
+    @State private var tab: Tab
+
+    init(manager: CalendarManager, defaultDate: Date, defaultEndDate: Date? = nil, initialTab: Tab = .event) {
+        self.manager = manager
+        self.defaultDate = defaultDate
+        self.defaultEndDate = defaultEndDate
+        self.initialTab = initialTab
+        _tab = State(initialValue: initialTab)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -60,6 +69,5 @@ struct AddSheetView: View {
             }
         }
         .frame(width: SheetMetrics.width)
-        .onAppear { tab = initialTab }
     }
 }

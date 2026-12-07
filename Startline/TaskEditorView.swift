@@ -154,10 +154,20 @@ struct TaskEditorView: View {
         .onChange(of: dueMode) { _, _ in contextDidChange() }
         .onChange(of: parentKey) { _, _ in contextDidChange() }
         .alert("이 할 일을 지울까요?", isPresented: $isConfirmingDelete) {
-            Button("지우기", role: .destructive) { delete() }
+            if hasPendingNext {
+                // 다음 회차가 남아 있는 반복 할 일. 어디까지 지울지 고른다.
+                Button("이 할 일만 지우기", role: .destructive) { delete() }
+                Button("다음 회차도 함께 지우기", role: .destructive) { delete(includingNext: true) }
+            } else {
+                Button("지우기", role: .destructive) { delete() }
+            }
             Button("그만두기", role: .cancel) {}
         } message: {
-            Text("‘\(title)’를 목록에서 지워요. 연결된 일정은 그대로 남아요.")
+            if hasPendingNext {
+                Text("‘\(title)’의 다음 회차가 남아 있어요. 함께 지우면 반복이 멈춰요. 이미 끝낸 다른 회차는 지워지지 않아요.")
+            } else {
+                Text("‘\(title)’를 목록에서 지워요. 연결된 일정은 그대로 남아요.")
+            }
         }
     }
 
@@ -357,9 +367,15 @@ struct TaskEditorView: View {
         loadedRepeat = repeatChoice
     }
 
-    private func delete() {
+    /// 이 할 일을 끝낼 때 만든 다음 회차가 아직 남아 있는지.
+    private var hasPendingNext: Bool {
+        guard let task else { return false }
+        return TaskRepeat.pendingNext(of: task, in: modelContext) != nil
+    }
+
+    private func delete(includingNext: Bool = false) {
         guard let task else { return }
-        modelContext.delete(task)
+        TaskRepeat.delete(task, includingNext: includingNext, in: modelContext)
         saver.commit(modelContext)
         finish()
     }

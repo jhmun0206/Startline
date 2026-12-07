@@ -136,6 +136,57 @@ func testTaskRepeat() {
         report.equal("지워진 다음 회차 — 되돌린 행이 반복을 이어감", task.repeatChoice, .weekly)
     }
 
+    // ── 지우기: 다음 회차를 함께 지울지
+    do {
+        let context = memoryContext()
+        let task = ManagedTask(title: "분리수거", dueAt: due, leadTime: .none)
+        task.setRepeat(.weekly)
+        context.insert(task)
+        report.check("끝내기 전 — 남은 다음 회차 없음", TaskRepeat.pendingNext(of: task, in: context) == nil)
+        let spawned = TaskRepeat.complete(task, in: context, at: date(2026, 12, 4, 20, 0), calendar: cal)!
+        report.equal("끝낸 뒤 — 남은 다음 회차를 찾음", TaskRepeat.pendingNext(of: task, in: context)?.id, spawned.id)
+
+        TaskRepeat.delete(task, includingNext: false, in: context)
+        try? context.save()
+        report.equal("이 할 일만 지우기 — 다음 회차는 남음", allTasks(context).map(\.id), [spawned.id])
+        report.equal("이 할 일만 지우기 — 반복은 이어짐", spawned.repeatChoice, .weekly)
+    }
+    do {
+        let context = memoryContext()
+        let other = ManagedTask(title: "다른 할 일", dueAt: due, leadTime: .none)
+        let task = ManagedTask(title: "분리수거", dueAt: due, leadTime: .none)
+        task.setRepeat(.weekly)
+        context.insert(other)
+        context.insert(task)
+        TaskRepeat.complete(task, in: context, at: date(2026, 12, 4, 20, 0), calendar: cal)
+        TaskRepeat.delete(task, includingNext: true, in: context)
+        try? context.save()
+        report.equal("함께 지우기 — 그 반복의 두 행만 사라짐", allTasks(context).map(\.title), ["다른 할 일"])
+    }
+    do {
+        // 다음 회차까지 끝낸 뒤 첫 회차를 「함께 지우기」 — 끝낸 회차는 기록이라 지우지 않는다
+        let context = memoryContext()
+        let task = ManagedTask(title: "약 먹기", dueAt: due, leadTime: .none)
+        task.setRepeat(.daily)
+        context.insert(task)
+        let second = TaskRepeat.complete(task, in: context, at: date(2026, 12, 4, 20, 0), calendar: cal)!
+        TaskRepeat.complete(second, in: context, at: date(2026, 12, 5, 20, 0), calendar: cal)
+        report.check("다음 회차가 끝났으면 남은 다음 회차 없음", TaskRepeat.pendingNext(of: task, in: context) == nil)
+        TaskRepeat.delete(task, includingNext: true, in: context)
+        try? context.save()
+        report.equal("끝낸 다음 회차와 그 뒤 회차는 남음", allTasks(context).count, 2)
+    }
+    do {
+        // 반복하지 않는 할 일은 예전과 같다
+        let context = memoryContext()
+        let task = ManagedTask(title: "한 번", dueAt: due, leadTime: .none)
+        context.insert(task)
+        report.check("반복 없음 — 남은 다음 회차 없음", TaskRepeat.pendingNext(of: task, in: context) == nil)
+        TaskRepeat.delete(task, includingNext: true, in: context)
+        try? context.save()
+        report.equal("반복 없음 — 그 행만 지워짐", allTasks(context).count, 0)
+    }
+
     // ── 일정에 딸린 할 일에는 반복이 없다
     do {
         let context = memoryContext()

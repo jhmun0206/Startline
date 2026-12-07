@@ -78,9 +78,18 @@ struct DayDetailView: View {
         }
     }
     @State private var editingTask: ManagedTask?
-    @State private var isAddingItem = false
-    /// 추가 시트를 어느 탭으로 열지.
-    @State private var addInitialTab: AddSheetView.Tab = .event
+    /// 추가 시트를 여는 요청. **어느 탭으로 열지를 요청에 실어 보낸다.**
+    ///
+    /// 「열림 여부」와 「탭」을 따로 두면 시트가 탭이 바뀌기 전 값으로 만들어지는 경우가 있어,
+    /// 할 일 추가를 눌렀는데 일정 탭이 열렸다.
+    @State private var addRequest: AddRequest?
+    /// 지우려는 반복 할 일. 다음 회차가 남아 있어 어디까지 지울지 묻는 중이다.
+    @State private var repeatDeleteTarget: ManagedTask?
+
+    private struct AddRequest: Identifiable {
+        let id = UUID()
+        let tab: AddSheetView.Tab
+    }
     /// 「일정 추가」에서 만든 일정을 부모로 이어받은 할 일 입력.
     @State private var taskParentPreset: EKEvent?
     /// 부모 일정이 사라져 독립 할 일로 전환된 항목들. (명세서 4.2)
@@ -239,12 +248,25 @@ struct DayDetailView: View {
         .onChange(of: manager.storeChangeToken) { _, _ in syncLinks() }
         .onChange(of: addTaskOnDate) { _, requested in
             guard requested != nil else { return }
-            addInitialTab = .task
-            isAddingItem = true
+            addRequest = AddRequest(tab: .task)
             addTaskOnDate = nil
         }
-        .sheet(isPresented: $isAddingItem) {
-            AddSheetView(manager: manager, defaultDate: manager.selectedDate, initialTab: addInitialTab)
+        .alert(
+            "반복되는 할 일이에요",
+            isPresented: Binding(
+                get: { repeatDeleteTarget != nil },
+                set: { if !$0 { repeatDeleteTarget = nil } }
+            ),
+            presenting: repeatDeleteTarget
+        ) { task in
+            Button("이 할 일만 지우기", role: .destructive) { deleteRepeating(task, includingNext: false) }
+            Button("다음 회차도 함께 지우기", role: .destructive) { deleteRepeating(task, includingNext: true) }
+            Button("그만두기", role: .cancel) {}
+        } message: { task in
+            Text("‘\(task.title)’의 다음 회차가 남아 있어요. 함께 지우면 반복이 멈춰요. 이미 끝낸 다른 회차는 지워지지 않아요.")
+        }
+        .sheet(item: $addRequest) { request in
+            AddSheetView(manager: manager, defaultDate: manager.selectedDate, initialTab: request.tab)
         }
         .sheet(item: $editingTask) { task in
             TaskEditorView(
@@ -342,8 +364,7 @@ struct DayDetailView: View {
             emptyText: "일정이 없습니다.",
             addTitle: "일정 추가",
             onAdd: {
-                addInitialTab = .event
-                isAddingItem = true
+                addRequest = AddRequest(tab: .event)
             }
         ) {
             ForEach(events) { dayEvent in
@@ -457,8 +478,7 @@ struct DayDetailView: View {
             emptyText: "할 일이 없습니다.",
             addTitle: "할 일 추가",
             onAdd: {
-                addInitialTab = .task
-                isAddingItem = true
+                addRequest = AddRequest(tab: .task)
             }
         ) {
             ForEach(sectionTasks) { resolved in
@@ -557,9 +577,20 @@ struct DayDetailView: View {
         selection.select(occurrenceKeys: occurrenceKeys, among: resolvedTasks)
     }
 
+    /// 우클릭 「삭제」. 다음 회차가 남아 있는 반복 할 일이면 어디까지 지울지 먼저 묻는다.
     private func delete(_ resolved: ResolvedTask) {
+        if TaskRepeat.pendingNext(of: resolved.task, in: modelContext) != nil {
+            repeatDeleteTarget = resolved.task
+            return
+        }
         modelContext.delete(resolved.task)
         saver.commit(modelContext)
+    }
+
+    private func deleteRepeating(_ task: ManagedTask, includingNext: Bool) {
+        saver.perform(modelContext) {
+            TaskRepeat.delete(task, includingNext: includingNext, in: modelContext)
+        }
     }
 
     private var detachedAlertBinding: Binding<Bool> {
