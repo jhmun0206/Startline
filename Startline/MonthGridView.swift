@@ -38,6 +38,9 @@ struct MonthGridView: View {
     /// 드래그로 고른 기간으로 일정을 만들 때.
     let onAddRange: (Date, Date) -> Void
     let onOpenTask: (ResolvedTask) -> Void
+    /// 고른 일정·할 일에 Delete 를 눌렀을 때. 확인은 우측 패널이 맡는다.
+    let onDeleteEvent: (DayEvent) -> Void
+    let onDeleteTask: (ResolvedTask) -> Void
     let scheduler: NotificationScheduler
 
     @Query private var allTasks: [ManagedTask]
@@ -80,6 +83,22 @@ struct MonthGridView: View {
     /// 부모-자식 관계를 계산할 때 쓰는 목록. 화면에 보이는 달 전체가 대상이다.
     private var resolvedTasks: [ResolvedTask] {
         TaskResolver(manager: manager, now: now).resolve(allTasks)
+    }
+
+    /// 고른 것을 지우자고 한다. Delete 로 부른다. **여기서 지우지 않는다** — 확인창은 패널에 있다.
+    private func deleteSelected(dayEvents: [Date: [DayEvent]], tasks: [GridTaskItem]) {
+        switch selection.current {
+        case .event(let key):
+            let match = dayEvents.values.flatMap { $0 }
+                .first { $0.occurrenceKeys.contains(key) }
+            if let match { onDeleteEvent(match) }
+        case .task(let id):
+            if let match = tasks.first(where: { $0.resolved.id == id }) {
+                onDeleteTask(match.resolved)
+            }
+        case nil:
+            break
+        }
     }
 
     /// 고른 것을 연다. Enter 로 부른다.
@@ -189,6 +208,12 @@ struct MonthGridView: View {
         .onKeyPress(.return) {
             openSelected(dayEvents: dayEvents, tasks: tasks)
             return selection.isEmpty ? .ignored : .handled
+        }
+        // 고른 일정·할 일을 Delete(⌫) 로 지운다. 기본 캘린더와 같은 손버릇. 확인은 거친다.
+        .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+            guard !selection.isEmpty else { return .ignored }
+            deleteSelected(dayEvents: dayEvents, tasks: tasks)
+            return .handled
         }
         // 화살표로 날짜를 옮긴다. 달 끝을 넘으면 그 달로 넘어간다.
         .onKeyPress(.leftArrow) { manager.moveSelection(byDays: -1); return .handled }

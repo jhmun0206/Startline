@@ -31,6 +31,9 @@ struct ContentView: View {
     @State private var addRange: ClosedRange<Date>?
     /// 그리드에서 클릭한 할 일.
     @State private var taskToOpen: ManagedTask?
+    /// 그리드에서 Delete 를 누른 일정·할 일. 우측 패널이 확인창을 띄운다.
+    @State private var eventToDelete: DayEvent?
+    @State private var taskToDelete: ManagedTask?
     /// 메뉴 「새 할 일」. 우측 패널이 추가 시트를 할 일 탭으로 연다.
     @State private var addTaskOnDate: Date?
 
@@ -50,6 +53,8 @@ struct ContentView: View {
                         onAddOnDate: { addOnDate = $0 },
                         onAddRange: { addRange = $0...$1 },
                         onOpenTask: { taskToOpen = $0.task },
+                        onDeleteEvent: { eventToDelete = $0 },
+                        onDeleteTask: { taskToDelete = $0.task },
                         scheduler: scheduler
                     )
                     .frame(minWidth: 640, idealWidth: 1000)
@@ -60,7 +65,9 @@ struct ContentView: View {
                         addOnDate: $addOnDate,
                         addRange: $addRange,
                         taskToOpen: $taskToOpen,
-                        addTaskOnDate: $addTaskOnDate
+                        addTaskOnDate: $addTaskOnDate,
+                        eventToDelete: $eventToDelete,
+                        taskToDelete: $taskToDelete
                     )
                         .frame(minWidth: 300, idealWidth: 360, maxWidth: 520)
                 }

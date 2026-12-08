@@ -22,6 +22,10 @@ struct DayDetailView: View {
     @Binding var taskToOpen: ManagedTask?
     /// 메뉴 「새 할 일」. 값이 들어오면 추가 시트를 할 일 탭으로 연다.
     @Binding var addTaskOnDate: Date?
+    /// 그리드에서 Delete 를 누른 일정. 값이 들어오면 삭제 확인창을 띄운다.
+    @Binding var eventToDelete: DayEvent?
+    /// 그리드에서 Delete 를 누른 할 일.
+    @Binding var taskToDelete: ManagedTask?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(PersistenceReporter.self) private var saver
@@ -85,6 +89,8 @@ struct DayDetailView: View {
     @State private var addRequest: AddRequest?
     /// 지우려는 반복 할 일. 다음 회차가 남아 있어 어디까지 지울지 묻는 중이다.
     @State private var repeatDeleteTarget: ManagedTask?
+    /// Delete 키로 지우려는 할 일. 키는 잘못 눌리기 쉬워 한 번 묻는다.
+    @State private var keyDeleteTarget: ManagedTask?
 
     private struct AddRequest: Identifiable {
         let id = UUID()
@@ -246,6 +252,8 @@ struct DayDetailView: View {
         // 캘린더 앱 등에서 일정이 바뀌면 CalendarManager 가 토큰을 올린다.
         // 뷰 본문이 아니라 여기서 정리하므로 렌더링 중 저장이 일어나지 않는다.
         .onChange(of: manager.storeChangeToken) { _, _ in syncLinks() }
+        // 그리드의 Delete 키. 본문의 수식어가 너무 길어지면 컴파일러가 타입을 못 푼다. 따로 뺀다.
+        .background(keyDeleteHandlers)
         .onChange(of: addTaskOnDate) { _, requested in
             guard requested != nil else { return }
             addRequest = AddRequest(tab: .task)
@@ -575,6 +583,46 @@ struct DayDetailView: View {
     /// 고르기는 그리드 강조로 드러난다.
     private func selectEvent(_ occurrenceKeys: [String]) {
         selection.select(occurrenceKeys: occurrenceKeys, among: resolvedTasks)
+    }
+
+    /// 그리드에서 Delete 를 눌렀을 때의 처리. 화면에는 아무것도 그리지 않는다.
+    private var keyDeleteHandlers: some View {
+        Color.clear
+        .onChange(of: eventToDelete?.id) { _, _ in
+            guard let dayEvent = eventToDelete else { return }
+            eventToDelete = nil
+            // 우클릭 「삭제」와 같은 확인창·같은 판정. 고칠 수 없는 캘린더의 일정은 지우지 않는다.
+            guard manager.isEditable(dayEvent.primary) else { return }
+            deletionRequest = EventDeletionRequest(
+                events: dayEvent.events,
+                attachedTaskCount: attachedTasks(for: dayEvent).count
+            )
+        }
+        .onChange(of: taskToDelete?.id) { _, _ in
+            guard let task = taskToDelete else { return }
+            taskToDelete = nil
+            // 다음 회차가 남은 반복 할 일은 어디까지 지울지 묻는 창이 대신 뜬다.
+            if TaskRepeat.pendingNext(of: task, in: modelContext) != nil {
+                repeatDeleteTarget = task
+            } else {
+                keyDeleteTarget = task
+            }
+        }
+        .alert(
+            "이 할 일을 지울까요?",
+            isPresented: Binding(
+                get: { keyDeleteTarget != nil },
+                set: { if !$0 { keyDeleteTarget = nil } }
+            ),
+            presenting: keyDeleteTarget
+        ) { task in
+            Button("지우기", role: .destructive) {
+                saver.perform(modelContext) { modelContext.delete(task) }
+            }
+            Button("그만두기", role: .cancel) {}
+        } message: { task in
+            Text("‘\(task.title)’를 목록에서 지워요. 연결된 일정은 그대로 남아요.")
+        }
     }
 
     /// 우클릭 「삭제」. 다음 회차가 남아 있는 반복 할 일이면 어디까지 지울지 먼저 묻는다.
