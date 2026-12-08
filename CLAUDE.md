@@ -37,7 +37,7 @@ SwiftUI + EventKit + SwiftData. macOS 14.6 이상. 외부 라이브러리 없음
 - `parentEventID` 를 `nil` 로 만드는 곳은 `ManagedTask.detachFromParent` 하나뿐이고,
   이유(`TaskLinkPolicy.DetachReason`)를 인자로 강제한다. 새 경로를 만들지 말 것.
 - **코드를 고쳤으면 `./Tests/run-link-tests.sh` 를 반드시 돌린다.** 연결뿐 아니라 알림·정렬·문구 테스트도
-  들어 있다. (2026-11-10 기준 474건)
+  들어 있다. (2026-12-08 기준 583건)
 - 지금은 **일정을 지워도 딸린 할 일은 남는다** (삭제 확인창에 그렇게 적혀 있다).
   반복·일반 모두 「딸린 미완료 준비도 함께 지운다(완료는 남김)」로 바뀐다. 그래서 BL-040(되돌리기)이 먼저다.
   앱 밖에서 사라진 일정은 지우지 않고 연결 유지 + 알림 보류.
@@ -56,6 +56,13 @@ SwiftUI + EventKit + SwiftData. macOS 14.6 이상. 외부 라이브러리 없음
 - 화면과 판정은 둘뿐이다. 「늦음」은 **마감이 지난 뒤**에만 붙는다.
 - **`TaskStatus` 의 `inProgress`·`missed` 케이스를 지우지 말 것.** SwiftData 가 원시 문자열로
   저장하고 있어 지우면 그 행을 읽지 못한다. `inProgress` 는 미완료로 해석한다.
+
+### 2-2. 반복되는 할 일 (2026-12-04)
+
+- **독립 할 일에만** 반복이 있다. 딸린 할 일의 반복은 일정이 정한다. 일정에 붙이면 `repeatRule` 을 지운다.
+- 회차를 끝내면 그 행은 완료로 남고 다음 회차 **행이 새로** 생긴다. 한 행의 마감을 앞으로 밀지 말 것.
+- **할 일을 끝내는 곳은 `TaskRepeat.complete` 하나다.** `markDone` 을 화면에서 직접 부르면 다음 회차가 생기지 않는다.
+- `repeatRule`·`spawnedNextID` 는 선택형 필드다. **이 필드가 없는 예전 빌드로 스토어를 열면 두 열이 지워진다**(행은 남는다).
 
 ### 3. 데이터 영속성
 
@@ -198,5 +205,6 @@ SwiftUI + EventKit + SwiftData. macOS 14.6 이상. 외부 라이브러리 없음
 | `NotificationCompletion.swift` | 알림 버튼 「완료」·「30분 미루기」 처리 |
 | `PersistenceReporter.swift` | 명시적 저장. 실패를 화면까지 올린다 |
 | `SheetChrome.swift` | 시트 공통 틀. 닫기 버튼, 더티 확인, 시작 알림 칩(`StartAlarmChips`·`StartAlarmInput`) |
+| `TaskRepeat.swift` | 반복되는 독립 할 일. **완료·되돌리기·삭제는 전부 여기를 거친다.** 회차마다 행 하나 (DESIGN 결정 2 개정) |
 | `FeatureFlags.swift` | 기능 플래그 (호버 미리보기·메아리 — 둘 다 꺼짐, 제거 후보) |
-| `Tests/` | 회귀 테스트. `run-link-tests.sh` 하나로 전부 돈다 (2026-11-10 기준 474건) |
+| `Tests/` | 회귀 테스트. `run-link-tests.sh` 하나로 전부 돈다 (2026-12-08 기준 583건) |
