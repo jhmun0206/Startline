@@ -197,29 +197,28 @@ struct MonthGridView: View {
         .coordinateSpace(name: Self.gridSpace)
         .contentShape(Rectangle())
         .gesture(rangeDrag(days: days, dayEvents: dayEvents, tasks: tasks))
-        // 고른 것을 Esc 로 풀고, Enter 로 연다. 두 번 클릭이 번거로울 때의 지름길.
-        .focusable()
-        .focusEffectDisabled()
-        .onKeyPress(.escape) {
-            guard !selection.isEmpty else { return .ignored }
-            selection.clear()
-            return .handled
-        }
-        .onKeyPress(.return) {
-            openSelected(dayEvents: dayEvents, tasks: tasks)
-            return selection.isEmpty ? .ignored : .handled
-        }
-        // 고른 일정·할 일을 Delete(⌫) 로 지운다. 기본 캘린더와 같은 손버릇. 확인은 거친다.
-        .onKeyPress(keys: [.delete, .deleteForward]) { _ in
-            guard !selection.isEmpty else { return .ignored }
-            deleteSelected(dayEvents: dayEvents, tasks: tasks)
-            return .handled
-        }
-        // 화살표로 날짜를 옮긴다. 달 끝을 넘으면 그 달로 넘어간다.
-        .onKeyPress(.leftArrow) { manager.moveSelection(byDays: -1); return .handled }
-        .onKeyPress(.rightArrow) { manager.moveSelection(byDays: 1); return .handled }
-        .onKeyPress(.upArrow) { manager.moveSelection(byDays: -7); return .handled }
-        .onKeyPress(.downArrow) { manager.moveSelection(byDays: 7); return .handled }
+        // 키는 창 단위로 받는다. `.focusable()` 은 클릭으로 초점이 오지 않아 키가 먹지 않았다.
+        // Esc 로 고른 것을 풀고, Enter 로 열고, Delete(⌫) 로 지우고(확인은 거친다), 화살표로 날짜를 옮긴다.
+        .background(GridKeyCatcher { key in
+            switch key {
+            case .escape:
+                guard !selection.isEmpty else { return false }
+                selection.clear()
+                return true
+            case .open:
+                guard !selection.isEmpty else { return false }
+                openSelected(dayEvents: dayEvents, tasks: tasks)
+                return true
+            case .delete:
+                guard !selection.isEmpty else { return false }
+                deleteSelected(dayEvents: dayEvents, tasks: tasks)
+                return true
+            case .left: manager.moveSelection(byDays: -1); return true
+            case .right: manager.moveSelection(byDays: 1); return true
+            case .up: manager.moveSelection(byDays: -7); return true
+            case .down: manager.moveSelection(byDays: 7); return true
+            }
+        })
         .padding(.horizontal, GridInsets.horizontal)
         .padding(.bottom, GridInsets.bottom)
         .id(manager.dataRevision)
